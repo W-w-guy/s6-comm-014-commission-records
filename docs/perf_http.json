@@ -1,0 +1,19 @@
+{
+ "rows": 50000,
+ "warmup": 20,
+ "runs": 200,
+ "budget_ms": 500.0,
+ "min_ms": 51.13,
+ "p50_ms": 56.71,
+ "p95_ms": 60.03,
+ "mean_ms": 57.16,
+ "max_ms": 97.29,
+ "params": {
+  "period_from": "2026-01",
+  "period_to": "2026-12",
+  "status": "computed",
+  "page_size": 100
+ },
+ "transport": "real http (uvicorn + httpx)",
+ "port": 8099
+}

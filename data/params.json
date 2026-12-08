@@ -1,0 +1,24 @@
+{
+ "engine": "pkg/replay.py",
+ "version": 1,
+ "tier_edges_bp": [
+  8000,
+  10000,
+  12000
+ ],
+ "tier_rates_bp": [
+  200,
+  300,
+  400,
+  500
+ ],
+ "kind_factor_bp": {
+  "new": 10000,
+  "renew": 5000,
+  "referral": 8000
+ },
+ "cap_fen": 300000,
+ "half_up_rounding": true,
+ "trace_steps": 6,
+ "note": "全部为虚构口径；金额单位一律「分」，比例单位 bp（万分之一）。左闭右开：恰好 8000 落第 2 档。"
+}

@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.verify.lock
+*.log
+report/
+_pgdata*/
+_pull*/
+_recv*.py
+_proposal*.txt
+_*.json
+dist/*.zip
+!dist/.keep

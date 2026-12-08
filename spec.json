@@ -1,0 +1,11 @@
+{
+ "pid": 2354,
+ "code": "S6-COMM-014",
+ "title": "提成计算记录查询与重放校验接口",
+ "engine_rel": "pkg/replay.py",
+ "sums_skip_prefix": [
+  "docs/shots/",
+  "docs/_frames/"
+ ],
+ "note": "docs/shots 下压测截图是渲染产物（换机器/换字体字节会变），进 zip 供人看但不进 SHA256SUMS；docs/*.log 同理。"
+}
