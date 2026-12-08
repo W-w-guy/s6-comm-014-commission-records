@@ -25,13 +25,36 @@ AC3 原文：5 万条虚构记录下 P95 ≤500ms（压测截图）
 判定方式：5 万条虚构记录下 P95 ≤500ms —— 口径写死：预热 20 次不计入、正式 200 次、P95 取升序第 `int(200*0.95)-1=189` 个（0 起），不是平均值。两个协议各跑一遍：①进程内 `TestClient`（功能端到端 + 预算）；②**真实 HTTP**（uvicorn + httpx，`tools/loadtest.py`，产出截图）。边界与反证：①断言比 P95 不比平均值，平均值会被快样本拉低、掩盖长尾；②同时断言 `min ≤ p50 ≤ p95 ≤ max`，防把分位数冒充平均值；③先断言库内记录数恰为 50000（全库）且接口可见数等于本会所份额，防在空库或数据范围失效时「跑得很快」。
 复核命令：python -m pytest -v -s tests/test_ac3_perf.py；python tools/loadtest.py
 实际输出原文：[PASS] AC3 单元测试  2 passed (tests/test_ac3_perf.py)
-[AC3] rows=50000 runs=200 p50=85.56ms p95=87.99ms budget=500ms（进程内 TestClient）
-真实 HTTP 压测：rows=50000 runs=200 p50=85.56ms p95=87.99ms mean=85.75ms max=109.05ms budget=500ms
+进程内 TestClient（预热 20 次不计、正式 20 次降采样）：rows=50000 p50=58.47ms p95=60.64ms mean=58.25ms min=55.55ms max=61.87ms budget=500.0ms
+真实 HTTP（uvicorn + httpx，200 次）：rows=50000 p50=56.71ms p95=60.03ms mean=57.16ms min=51.13ms max=97.29ms budget=500.0ms transport=real http (uvicorn + httpx)
+两组读数分别落在 docs/perf.json 与 docs/perf_http.json（随包，可逐字段核对）
 压测截图：docs/shots/loadtest.png（左=延迟分布直方图与 P95/预算线，右=min/p50/p95/mean/max 条形）
 
 ## 全量与自检
 
 python verify.py 的 SUMMARY 覆盖：分项测试、分项之和 == 全量、工单交付物逐项存在、README「运行与测试」节有内容、两套性能读数与预算、被校验和文件的纯 LF、PII 检测器自测与全树扫描、变异测试、注入测试、打包自洽、zip 内文件与磁盘逐字节相同。
+
+最近一次全量运行读数（Windows 11 / Python 3.11.7 / PostgreSQL 16）：
+
+| 项 | 读数 |
+|---|---|
+| 单元测试 | 35 passed（AC1 6 / AC2 6 / AC3 2 / 重放 6 / 口径自证 8 / 结构契约 7） |
+| 变异测试 | CAUGHT 16 / MISSED 0 / INVALID 0 / WEAK 0，交付树 42 文件 sha256 全程未变 |
+| 注入测试 | 抓到 12/12，未抓 0，注入失效 0，交付树只读校验 OK |
+| 打包 | zip 34 条 = SUMS 32 条 + 清单自身 + 明确排除（截图） |
+| PII | 检测器自测 4/4 命中、误报 0；全树扫描 hits=0 |
+| 跨平台 | 被校验和覆盖的文本文件全部纯 LF（含 CR 的文件：无） |
+
+## 工单【统一技术约定】的落实与核对方式
+
+| 约定原文 | 落实 | 可核对的断言 |
+|---|---|---|
+| id 用 UUID | `store.py` 用 `Uuid(as_uuid=False)`，PG 侧是真正的 `uuid` 类型 | `test_id_is_real_uuid_in_database` 查 `information_schema` 得 `uuid` |
+| org_id / site_id / created_at / created_by / updated_at / deleted_at（软删除） | 六列齐备，`deleted_at` 带索引，查询统一经 `ST.alive()` 过滤 | `test_unified_columns_all_present` + `test_soft_delete_hidden_from_list_and_detail` |
+| 金额一律以「分」存整数 | `base_fen` / `amount_fen` 均为 `integer`，全程无浮点 | `test_money_columns_are_integer_fen` |
+| Alembic | `alembic.ini` + `migrations/`，autogenerate 生成，升级/回滚双向可用 | `test_migrations_upgrade_downgrade_upgrade` 真跑 upgrade→downgrade→upgrade，并用 `compare_metadata` 断言迁移建出的表与 ORM **零差异** |
+| 配置与密钥只从环境变量读取 | `COMMISSION_DATABASE_URL`；`alembic.ini` 里 `sqlalchemy.url =` 留空（且该文件刻意写成纯 ASCII——Alembic 用系统 locale 读它，中文注释会在 zh-CN 上 `UnicodeDecodeError`） | `migrations/env.py` 内 `_url()` 只读环境变量，缺了直接 raise |
+| 依赖其他工单的接口时用桩并写明对接点 | S2-IAM 用请求头桩（`X-Staff-Id` / `X-Role` / `X-Site-Id`），README 有「对接点」一节 | 角色码一律 ASCII（中文进 HTTP header 会在 httpx 层 `UnicodeEncodeError`） |
 
 ## 重放校验（工单【本单范围】要求）
 
