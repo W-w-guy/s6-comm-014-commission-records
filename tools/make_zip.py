@@ -84,9 +84,8 @@ def main(argv=None):
     if P.SUMS_SELF not in names:
         print("[FAIL] zip 里没有 %s，买家解压后无法自校验" % P.SUMS_SELF)
         return 2
-    unexpected = [e for e in extra if not any(e.startswith(p) for p in P.SUMS_SKIP_PREFIX)
-                  and not any(e.endswith(s) for s in P.SUMS_SKIP_NAME_SUFFIX)
-                  and os.path.splitext(e)[1].lower() not in P.SUMS_SKIP_EXT]
+    # ★ 用 packlib.sums_skips 单一来源判断「明确排除」，不要在这里再写一份规则
+    unexpected = [e for e in extra if not P.sums_skips(e)]
     if miss or unexpected:
         print("[FAIL] 自洽失败：SUMS 有但 zip 缺 %s / zip 有但未声明 %s" % (miss, unexpected))
         return 2

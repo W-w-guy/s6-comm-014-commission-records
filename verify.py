@@ -147,7 +147,7 @@ def main():
             if f.endswith(".py")] if os.path.isdir(
         os.path.join(HERE, "migrations", "versions")) else []
     rec(len(vers) >= 1, "Alembic 迁移脚本存在（%d 个）" % len(vers),
-        "migrations/versions 下没有 .py：%s" % vers)
+        ("migrations/versions 下没有 .py" if not vers else "%s" % vers))
 
     rd = os.path.join(HERE, "README.md")
     rdt = open(rd, encoding="utf-8").read() if os.path.isfile(rd) else ""
