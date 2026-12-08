@@ -105,10 +105,27 @@ def test_soft_delete_hidden_from_list_and_detail(client, engine):
     assert checked >= 3, "本会所内的软删除样本不足 3 条（实得 %d），断言无判别力" % checked
 
 
+
+def _admin_conn():
+    """连到「同一台 PG 的维护库」建临时库。
+
+    ★ 2026-12-08 修（Ubuntu 实跑抓出来的真缺陷）：第一版把本机端口 55434 写死，
+      Windows 上恰好是那个端口所以全绿；Ubuntu 的 PG 在 5432，这一条直接
+      Connection refused。跨平台交付里，凡是「本机才有」的东西都不能进断言。
+      改为从 COMMISSION_DATABASE_URL 解析 host/port/user/password/dbname。
+    """
+    import psycopg2
+    from sqlalchemy.engine import make_url
+    u = make_url(os.environ["COMMISSION_DATABASE_URL"])
+    return psycopg2.connect(host=u.host or "127.0.0.1", port=u.port or 5432,
+                            user=u.username or "postgres",
+                            password=u.password or "",
+                            dbname=u.database or "postgres")
+
+
 def test_migrations_upgrade_downgrade_upgrade(tmp_path):
     """真跑 Alembic 三条命令（Python API，不靠 shell）：
     upgrade head -> 表在且与 ORM 零差异 -> downgrade base -> 表消失 -> upgrade head -> 表回来。"""
-    import psycopg2
     from alembic import command
     from alembic.autogenerate import compare_metadata
     from alembic.config import Config
@@ -117,7 +134,7 @@ def test_migrations_upgrade_downgrade_upgrade(tmp_path):
     dsn = os.environ["COMMISSION_DATABASE_URL"]
     base = dsn.rsplit("/", 1)[0]
     dbname = "mig_contract_2354"
-    adm = psycopg2.connect(host="127.0.0.1", port=55434, user="postgres", dbname="postgres")
+    adm = _admin_conn()
     adm.autocommit = True
     cur = adm.cursor()
     cur.execute("SELECT 1 FROM pg_database WHERE datname=%s", (dbname,))
@@ -156,7 +173,7 @@ def test_migrations_upgrade_downgrade_upgrade(tmp_path):
     finally:
         if old is not None:
             os.environ["COMMISSION_DATABASE_URL"] = old
-        adm = psycopg2.connect(host="127.0.0.1", port=55434, user="postgres", dbname="postgres")
+        adm = _admin_conn()
         adm.autocommit = True
         c2 = adm.cursor()
         c2.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname=%s", (dbname,))
