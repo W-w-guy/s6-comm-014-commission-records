@@ -7,5 +7,9 @@
   "docs/shots/",
   "docs/_frames/"
  ],
- "note": "docs/shots 下压测截图是渲染产物（换机器/换字体字节会变），进 zip 供人看但不进 SHA256SUMS；docs/*.log 同理。"
+ "note": "docs/shots 下压测截图是渲染产物（换机器/换字体字节会变），docs/perf*.json 是每跑一次测试就被重写的运行产物——两者都进 zip 供人看，都不进 SHA256SUMS（否则买家按 README 跑完测试再 sha256sum -c 必然 mismatch）。docs/*.log 同理。",
+ "sums_skip_names": [
+  "docs/perf.json",
+  "docs/perf_http.json"
+ ]
 }

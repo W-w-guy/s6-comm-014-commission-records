@@ -40,8 +40,8 @@ python verify.py 的 SUMMARY 覆盖：分项测试、分项之和 == 全量、�
 |---|---|
 | 单元测试 | 35 passed（AC1 6 / AC2 6 / AC3 2 / 重放 6 / 口径自证 8 / 结构契约 7） |
 | 变异测试 | CAUGHT 16 / MISSED 0 / INVALID 0 / WEAK 0，交付树 42 文件 sha256 全程未变 |
-| 注入测试 | 抓到 12/12，未抓 0，注入失效 0，交付树只读校验 OK |
-| 打包 | zip 34 条 = SUMS 32 条 + 清单自身 + 明确排除（截图） |
+| 注入测试 | 抓到 13/13，未抓 0，注入失效 0，交付树只读校验 OK |
+| 打包 | zip 39 条 = SUMS 35 条 + 清单自身 + 明确排除（2 份 perf 读数、1 张截图） |
 | PII | 检测器自测 4/4 命中、误报 0；全树扫描 hits=0 |
 | 跨平台 | 被校验和覆盖的文本文件全部纯 LF（含 CR 的文件：无） |
 
@@ -58,7 +58,7 @@ python verify.py 的 SUMMARY 覆盖：分项测试、分项之和 == 全量、�
 
 ## 重放校验（工单【本单范围】要求）
 
-4 条用例：一致时 `consistent=True` 且 `first_diff=None`；把库内 trace 第 3 步改坏 +7 分后必须报出 `seq=3 / field=amount_fen` 且两侧取值具体；重放前后 `amount_fen` 与 `updated_at` 逐字节不变（重放不改记录）；详情返回 6 步 trace + 可读说明 + 记录链。
+6 条用例：一致时 `consistent=True` 且 `first_diff=None`；把库内 trace 第 3 步改坏 +7 分后必须报出 `seq=3 / field=amount_fen` 且两侧取值具体；重放前后 `amount_fen` 与 `updated_at` 逐字节不变（重放不改记录）；详情返回 6 步 trace + 可读说明 + 记录链。
 
 ## 自查发现并修掉的缺陷
 

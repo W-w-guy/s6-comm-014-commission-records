@@ -23,24 +23,10 @@ FIXED_DT = (2026, 12, 8, 0, 0, 0)
 
 
 def collect():
-    out = []
-    for top in P.INCLUDE:
-        p = os.path.join(HERE, top)
-        if os.path.isfile(p):
-            rel = top
-            if not P.is_skipped_file(os.path.basename(rel)):
-                out.append(rel)
-            continue
-        if not os.path.isdir(p):
-            continue
-        for dp, dns, fns in os.walk(p):
-            dns[:] = [d for d in dns if not P.is_skipped_dir(d)]
-            for f in fns:
-                if P.is_skipped_file(f):
-                    continue
-                rel = os.path.relpath(os.path.join(dp, f), HERE).replace(os.sep, "/")
-                out.append(rel)
-    return sorted(set(out))
+    # ★ 2026-12-09：实现搬到 packlib.collect(root)，与 verify.py 共用一份。
+    #   各写一份必然漂移——本轮就是「打包白名单漏了 alembic.ini/migrations/verify.py，
+    #   而 verify 只查源码树」导致买家解压后没有 verify.py。
+    return P.collect(HERE)
 
 
 def sha(path):

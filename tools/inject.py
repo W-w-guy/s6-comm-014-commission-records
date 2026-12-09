@@ -58,6 +58,14 @@ INJECT = [
      "pkg/api.py", '            conds.append(Record.site_id == me["site_id"])',
      '            conds.append(Record.site_id.isnot(None))'),
 
+    # ★ 2026-12-09 补（专抓本轮第三处真缺陷）：源码树齐全 ≠ 包内齐全。
+    #   I12 删的是**源码树**里的 alembic.ini（DELIV 会红）；本条改的是**打包白名单**，
+    #   源码树仍在、DELIV 照样全绿，只有「打包白名单覆盖工单交付物全集」这条能抓。
+    #   两种缺陷必须各有各的注入，不能互相替代。
+    ("I13", "打包白名单漏掉 alembic.ini（源码树在、买家包内缺）",
+     "tools/packlib.py",
+     '           "alembic.ini", "verify.py",',
+     '           "verify.py",'),
     # ★ 2026-12-08 补：工单【统一技术约定】点名 Alembic。加了迁移目录就必须有
     #   反向测试 —— 否则被人删掉照样全绿，「交付物残缺」没人抓（#2597 的教训）。
     ("I12", "alembic.ini 被删（工单点名 Alembic 迁移，删了就是残交付）",

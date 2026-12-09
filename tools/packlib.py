@@ -39,8 +39,13 @@ SUMS_SKIP_NAME_SUFFIX = (".log",)
 SUMS_SKIP_EXT = {".xlsx", ".png"}
 SUMS_SELF = "SHA256SUMS"
 
-INCLUDE = ["pkg", "tests", "tools", "data", "docs",
+# ★ 2026-12-09 补（本轮第三处真缺陷，买家侧必崩）：INCLUDE 漏了 alembic.ini /
+#   migrations/ / verify.py —— 源码树全在、DELIV 检查全绿，但买家解压后
+#   `python verify.py`（README 与 ACCEPTANCE 明写的复核命令）文件不存在，
+#   `pytest tests/test_schema_contract.py` 因找不到 alembic.ini 必崩。
+INCLUDE = ["pkg", "tests", "tools", "data", "docs", "migrations",
            "ACCEPTANCE.md", "DATA_PROVENANCE.md", "README.md", "CROSS_PLATFORM.md",
+           "alembic.ini", "verify.py",
            "pytest.ini", "requirements.txt"]
 
 
@@ -56,6 +61,31 @@ def is_skipped_file(name):
     if name.startswith(SKIP_PREFIX):
         return True
     return os.path.splitext(name)[1].lower() in SKIP_EXT
+
+
+def collect(root):
+    """按 INCLUDE 白名单算出「买家会拿到的文件」清单——**唯一实现**。
+
+    ★ 2026-12-09 补：原先这段逻辑只写在 tools/make_zip.py 里，于是 verify.py 只能
+      查源码树有没有文件（`os.path.isfile`），查不到「包里有没有」。买家拿的是 zip，
+      源码树齐全完全不代表包齐全。抽到这里后 make_zip 与 verify 共用一份。
+    """
+    out = []
+    for top in INCLUDE:
+        p = os.path.join(root, top)
+        if os.path.isfile(p):
+            if not is_skipped_file(os.path.basename(top)):
+                out.append(top)
+            continue
+        if not os.path.isdir(p):
+            continue
+        for dp, dns, fns in os.walk(p):
+            dns[:] = [d for d in dns if not is_skipped_dir(d)]
+            for f in fns:
+                if is_skipped_file(f):
+                    continue
+                out.append(os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/"))
+    return sorted(set(out))
 
 
 def sums_skips(rel):

@@ -8,7 +8,7 @@
 | 工单点名 | 位置 |
 |---|---|
 | 接口代码 | `pkg/api.py`（3 个端点 + IAM 桩）、`pkg/store.py`（SQLAlchemy 2 表与索引）、`pkg/replay.py`（trace 构造与重放） |
-| 接口测试 | `tests/`：AC1 数据范围 6 项、AC2 合计 6 项、AC3 性能 2 项、重放 4 项 |
+| 接口测试 | `tests/`：AC1 数据范围 6 项、AC2 合计 6 项、AC3 性能 2 项、重放 6 项、口径自证 8 项、结构契约 7 项 |
 | 压测脚本与截图 | `tools/loadtest.py`、`docs/shots/loadtest.png`、`docs/perf_http.json` |
 | README | 本文件 |
 

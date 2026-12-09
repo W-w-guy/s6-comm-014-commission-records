@@ -143,6 +143,18 @@ def main():
             "%s=%dB" % (p2, os.path.getsize(os.path.join(HERE, p2)))
             for p2, _ in DELIV[:3]) + " …")
 
+    # ★ 2026-12-09 补（本轮第三处真缺陷）：上面 DELIV 查的是**源码树**，而买家拿的是 zip。
+    #   打包白名单曾漏掉 alembic.ini / migrations/ / verify.py：源码树全在、DELIV 全绿，
+    #   买家解压后 `python verify.py`（README 与 ACCEPTANCE 明写的复核命令）根本不存在，
+    #   `pytest tests/test_schema_contract.py` 因找不到 alembic.ini 必崩。
+    #   判据改成查 P.collect(HERE)——打包白名单的**真实产出**，--fast 下也跑。
+    _packed = set(P.collect(HERE))
+    _need = [p2 for p2, _w in DELIV] + ["verify.py"]
+    _need += ["migrations/env.py"]
+    _pmiss = [x for x in _need if x not in _packed]
+    rec(not _pmiss, "打包白名单覆盖工单交付物全集（%d 项，含 verify.py）" % len(_need),
+        "包内会缺：%s" % _pmiss if _pmiss else "全在（包内共 %d 个文件）" % (len(_packed) + 1))
+
     vers = [f for f in os.listdir(os.path.join(HERE, "migrations", "versions"))
             if f.endswith(".py")] if os.path.isdir(
         os.path.join(HERE, "migrations", "versions")) else []
