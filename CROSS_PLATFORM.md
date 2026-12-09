@@ -10,7 +10,7 @@
 | SQLAlchemy | 2.1.9 | 2.1.9 |
 | 驱动 | psycopg2 2.9.13 | psycopg2 |
 | `sha256sum -c SHA256SUMS` | 35 条 0 失败 | 35 条 0 失败 |
-| `verify.py` 全量 SUMMARY | **25/25 PASS / SKIP 0** | **25/25 PASS / SKIP 0** |
+| `verify.py` 全量 SUMMARY | **26/26 PASS / SKIP 0** | **26/26 PASS / SKIP 0** |
 | 单元测试 | 35 passed | 35 passed |
 | 变异测试 | CAUGHT 16 / MISSED 0 / INVALID 0 | CAUGHT 16 / MISSED 0 / INVALID 0 |
 | 注入测试 | 13/13，未抓 0，失效 0 | 13/13，未抓 0，失效 0 |
@@ -23,14 +23,16 @@
 同一份源码在两平台打出的 zip **字节不同**：
 
 ```
-Windows  dist/s6_comm_014_commission_records.zip  109672 B  3ae7719b…f34af
-Ubuntu   dist/s6_comm_014_commission_records.zip  109675 B  9d7b977e…b9f7d
+Windows  与 Ubuntu 各自打出的 zip：字节数相差 1~3 字节（zlib deflate 实现不同）
 ```
 
+**具体字节数与 sha256 写在交付说明里，本文件不写自身 zip 的哈希**——包内文件一改
+哈希就变，写进包内必然自我矛盾（重新打包即失效）。可复核的是下面那条判据。
+
 原因是 zlib 的 deflate 实现不同（Python 3.11 vs 3.12、不同 zlib 版本），压缩后的字节
-必然不同。可核对的判据不是 zip 的哈希，而是 **包内 34 个条目逐字节相同**——
-两平台 `verify.py` 都执行了这条断言并 PASS（`zip 内 34 个文件与磁盘逐字节相同`），
-`sha256sum -c SHA256SUMS` 也都是 30 条 0 失败。
+必然不同。可核对的判据不是 zip 的哈希，而是 **包内 39 个条目逐字节相同**——
+两平台 `verify.py` 都执行了这条断言并 PASS（`zip 内 39 个文件与磁盘逐字节相同`），
+`sha256sum -c SHA256SUMS` 也都是 35 条 0 失败。
 
 所以本包的自洽声明是「**包内文件内容一致**」，不声称「两平台 zip 字节一致」。
 同一平台连打两次 zip 是字节相同的（固定 `date_time` 与 `external_attr`，幂等）。
@@ -74,5 +76,5 @@ export COMMISSION_DATABASE_URL=postgresql://user:pass@host:5432/db
 python -m pip install -r requirements.txt
 python tools/seed.py --reset --rows 50000
 python -m pytest -v tests          # 35 passed
-python verify.py                   # 全量：25/25 PASS / SKIP 0
+python verify.py                   # 全量：26/26 PASS / SKIP 0
 ```
