@@ -1,0 +1,106 @@
+==========================================================================
+分项：逐条 AC 跑对应测试文件
+==========================================================================
+[PASS] AC1 单元测试  6 passed (tests/test_ac1_scope.py)
+      AC 原文：招商顾问以他人 staff_id 查询时返回 403
+[PASS] AC2 单元测试  6 passed (tests/test_ac2_sum.py)
+      AC 原文：列表响应的合计金额等于逐条金额之和
+[PASS] AC3 单元测试  2 passed (tests/test_ac3_perf.py)
+      AC 原文：5 万条虚构记录下 P95 ≤500ms
+      [AC3] rows=50000 runs=200 p50=77.03ms p95=81.71ms budget=500ms
+[PASS] 范围 单元测试  6 passed (tests/test_replay.py)
+      范围原文：重放返回第一处差异且不修改记录
+[PASS] 范围 单元测试  8 passed (tests/test_engine_rules.py)
+      范围原文：口径自证：阶梯/取整/上限/系数/完成率
+[PASS] 范围 单元测试  7 passed (tests/test_schema_contract.py)
+      范围原文：统一技术约定：id(UUID)/审计列/软删除/timestamptz/Alembic 迁移建表
+==========================================================================
+全量：pytest tests/
+==========================================================================
+[PASS] 全量单元测试  35 passed
+[PASS] 分项之和 == 全量  35 == 35（防漏跑测试文件）
+==========================================================================
+交付物：工单【交付物】逐项存在 + README 点名的章节有内容
+==========================================================================
+[PASS] 工单交付物逐项存在且非空（14 项）  pkg/replay.py=6827B；pkg/api.py=9314B；pkg/store.py=4696B …
+[PASS] 打包白名单覆盖工单交付物全集（16 项，含 verify.py）  全在（包内共 39 个文件）
+[PASS] Alembic 迁移脚本存在（1 个）  ['e55f0fcacc67_initial_schema.py']
+[PASS] README 含「运行与测试」一节且节内有内容（工单点名的交付方式）  该节标题存在，正文 18 行
+[PASS] ACCEPTANCE.md 三条 AC 的验收证据完整（四元组齐备）  三条 AC 的原文/判定方式/复核命令/实际输出原文均在
+==========================================================================
+性能读数：docs/perf.json 与本次实跑一致 + 未超预算
+==========================================================================
+[PASS] AC3 实跑读数与它自己写出的 perf.json 一致（同一轮内比对）  perf.json p95=81.71 / 同轮打印 p95=81.71
+[PASS] 规模 50000 条且 P95 未超预算  rows=50000 p95=81.71ms budget=500.0ms mean=78.19ms max=142.43ms
+[PASS] 分位数关系 min <= p50 <= p95 <= max（防把分位数冒充平均值）  min=72.19 p50=77.03 p95=81.71 max=142.43
+[PASS] 真实 HTTP 压测读数也在预算内（uvicorn + httpx）  rows=50000 p95=60.03ms mean=57.16ms max=97.29ms transport=real http (uvicorn + httpx)
+[PASS] 盘上 perf.json 落盘后仍自洽（p95 <= budget 且规模 50000）  rows=50000 runs=200 p95=80.2 budget=500.0
+[PASS] DATA_PROVENANCE 含虚构声明与可复现种子（【数据与保密】要求）  ## 虚构声明/不是真实语料/种子 20261208 均在
+==========================================================================
+跨平台：被校验和覆盖的文本文件必须纯 LF
+==========================================================================
+[PASS] 被校验和覆盖的文本文件全部纯 LF  含 CR 的文件：无
+==========================================================================
+PII：检测器自测 + 全树扫描
+==========================================================================
+[PASS] PII 检测器自测  SELFTEST 4/4 命中 | 误报 0
+[PASS] 全树 PII 扫描 hits=0  SKIP SHA256SUMS
+==========================================================================
+变异：改坏 pkg/replay.py 的每处口径，测试必须变红
+==========================================================================
+（16 轮变异，约 4~6 分钟；下面是逐轮实时输出，跑完给汇总）
+[MUTATE] 共用库 postgresql://postgres:postgres@127.0.0.1:5432/comm2354（每轮复用，不再每轮 initdb）
+[CAUGHT] M01 -> 测试正确地变红了，4 条用例失败：FAILED tests/test_engine_rules.py::test_trace_shape_and_order - AssertionErro...
+[CAUGHT] M02 -> 测试正确地变红了，3 条用例失败：FAILED tests/test_engine_rules.py::test_half_up_rounding_on_ties - AssertionE...
+[CAUGHT] M03 -> 测试正确地变红了，3 条用例失败：FAILED tests/test_engine_rules.py::test_tier_left_closed_right_open - Asserti...
+[CAUGHT] M04 -> 测试正确地变红了，7 条用例失败：FAILED tests/test_engine_rules.py::test_tier_left_closed_right_open - Asserti...
+[CAUGHT] M05 -> 测试正确地变红了，2 条用例失败：FAILED tests/test_engine_rules.py::test_kind_factors_are_distinct - Assertion...
+[CAUGHT] M06 -> 测试正确地变红了，3 条用例失败：FAILED tests/test_engine_rules.py::test_cap_actually_binds - AssertionError: ...
+[CAUGHT] M07 -> 测试正确地变红了，1 条用例失败：FAILED tests/test_replay.py::test_replay_consistent - assert (False is True)
+[CAUGHT] M08 -> 测试正确地变红了，1 条用例失败：FAILED tests/test_replay.py::test_replay_does_not_modify_record - assert (Fal...
+[CAUGHT] M09 -> 测试正确地变红了，1 条用例失败：FAILED tests/test_replay.py::test_supersede_chain_is_followed - AssertionErro...
+[CAUGHT] M10 -> 测试正确地变红了，2 条用例失败：FAILED tests/test_engine_rules.py::test_half_up_rounding_on_ties - AssertionE...
+[CAUGHT] M11 -> 测试正确地变红了，1 条用例失败：FAILED tests/test_replay.py::test_replay_reports_first_diff - assert True is ...
+[CAUGHT] M12 -> 测试正确地变红了，1 条用例失败：FAILED tests/test_engine_rules.py::test_rate_bp_is_exact_integer_division - A...
+[CAUGHT] M13 -> 测试正确地变红了，1 条用例失败：FAILED tests/test_engine_rules.py::test_cap_actually_binds - AssertionError: ...
+[CAUGHT] M14 -> 测试正确地变红了，1 条用例失败：FAILED tests/test_schema_contract.py::test_soft_delete_hidden_from_list_and_detail
+[CAUGHT] M15 -> 测试正确地变红了，3 条用例失败：FAILED tests/test_ac2_sum.py::test_sum_equals_db_sum_independent_path - Asser...
+[CAUGHT] M16 -> 测试正确地变红了，1 条用例失败：FAILED tests/test_schema_contract.py::test_soft_delete_hidden_from_list_and_detail
+[PASS] 交付树全程只读（42 个文件 sha256 未变）
+MUTATION PASS  CAUGHT 16 / MISSED 0 / INVALID 0 / WEAK 0
+[耗时] 355.7 秒
+[PASS] 变异测试  MUTATION PASS  CAUGHT 16 / MISSED 0 / INVALID 0 / WEAK 0
+==========================================================================
+注入：改坏交付物本身，校验链必须变红
+==========================================================================
+（13 轮注入，约 8~10 分钟；下面是逐轮实时输出，跑完给汇总）
+[INJECT] 共用库 postgresql://postgres:postgres@127.0.0.1:5432/comm2354（每轮复用）
+[ OK ] 原件必须全绿 rc=0 SUMMARY 22/22 PASS | SKIP 3（未真跑，不计入通过）
+[CAUGHT] I01 详情接口的可读说明被清空（工单点名要 explain） -> 测试正确地变红了：[FAIL] 范围 单元测试  5 passed (tests/test_replay.py)  rc=1 尾部：records/%s" % rid, headers=H).json()["data"
+[CAUGHT] I02 把顾问越权判定改成恒放行（AC1 必须红） -> 测试正确地变红了：[FAIL] AC1 单元测试  5 passed (tests/test_ac1_scope.py)  rc=1 尾部："rule_code":"T3-K5-CAP","status":"compu
+[CAUGHT] I03 把合计改成只算当前页（AC2 必须红） -> 测试正确地变红了：[FAIL] AC2 单元测试  3 passed (tests/test_ac2_sum.py)  rc=1 尾部：d["sum_amount_fen"]
+[CAUGHT] I04 README 删掉『运行与测试方法』一节（工单点名的交付方式要求） -> 测试正确地变红了：[FAIL] README 含「运行与测试」一节且节内有内容（工单点名的交付方式）  找不到「运行与测试」小节标题
+[CAUGHT] I05 ACCEPTANCE 删掉 AC2 的原文行（正文与包内文档必须一致） -> 测试正确地变红了：[FAIL] ACCEPTANCE.md 三条 AC 的验收证据完整（四元组齐备）  缺段落 ['AC2 原文：'] / 缺标签 []
+[CAUGHT] I06 真实 HTTP 压测读数的 P95 改成超预算（AC3 判据必须红） -> 测试正确地变红了：[FAIL] 真实 HTTP 压测读数也在预算内（uvicorn + httpx）  rows=50000 p95=900060.03ms mean=57.16ms max=97.29ms trans
+[CAUGHT] I07 数据来源文档删掉虚构声明（【数据与保密】要求） -> 测试正确地变红了：[FAIL] DATA_PROVENANCE 含虚构声明与可复现种子（【数据与保密】要求）  缺 ['## 虚构声明']
+[CAUGHT] I08 把重放的只读开关关掉（重放会改记录） -> 测试正确地变红了：[FAIL] 范围 单元测试  5 passed (tests/test_replay.py)  rc=1 尾部：fen, rec.updated_at)
+[CAUGHT] I09 把 page_size 上限从 100 改成 10000（越界校验失效） -> 测试正确地变红了：[FAIL] AC2 单元测试  5 passed (tests/test_ac2_sum.py)  rc=1 尾部：= 100
+[CAUGHT] I10 把数据范围里的会所过滤去掉（主管能看全会所数据） -> 测试正确地变红了：[FAIL] AC2 单元测试  5 passed (tests/test_ac2_sum.py)  rc=1 尾部：OD, "page_size": 100}, headers=H).json()[
+[CAUGHT] I13 打包白名单漏掉 alembic.ini（源码树在、买家包内缺） -> 测试正确地变红了：[FAIL] 打包白名单覆盖工单交付物全集（16 项，含 verify.py）  包内会缺：['alembic.ini']
+[CAUGHT] I12 alembic.ini 被删（工单点名 Alembic 迁移，删了就是残交付） -> 测试正确地变红了：[FAIL] 工单交付物逐项存在且非空（14 项）  缺失或过小：[('alembic.ini', 'Alembic 配置（工单点名技术栈）')]
+[CAUGHT] I11 把 data/lexicon.json 的换行改成 CRLF（跨平台校验和必须红） -> 测试正确地变红了：[FAIL] 被校验和覆盖的文本文件全部纯 LF  含 CR 的文件：['data/params.json']
+交付树只读校验：OK 未改动
+INJECT PASS（抓到 13/13，未抓 0，注入失效 0）
+[耗时] 395.5 秒
+[PASS] 注入测试  INJECT PASS（抓到 13/13，未抓 0，注入失效 0）
+==========================================================================
+打包：zip 自洽 + 包内文件与磁盘逐字节相同
+==========================================================================
+[INFO] 收集 38 个文件，其中 35 个进校验和
+[INFO] __init__.py 计数 = 3 ['pkg/__init__.py', 'tests/__init__.py', 'tools/__init__.py']
+[PASS] 自洽：zip 39 条，SUMS 35 条，明确排除 ['docs/perf.json', 'docs/perf_http.json', 'docs/shots/loadtest.png']
+[INFO] /home/a/verify2354/dist/s6_comm_014_commission_records.zip  123740 B  sha256=232b05938ecf0821cdb058639a505c9157eda99911dc0bf4b0c0ac84b5261cd4
+[PASS] 打包自洽（zip 条目 == SUMS + 清单自身 + 明确排除）
+[PASS] zip 内 39 个文件与磁盘逐字节相同  不一致：无
+==========================================================================
+SUMMARY 26/26 PASS | SKIP 0（未真跑，不计入通过）

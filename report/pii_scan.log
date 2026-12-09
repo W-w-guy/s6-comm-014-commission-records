@@ -1,0 +1,6 @@
+SKIP SHA256SUMS
+SKIP tools/pii_scan.py
+SKIP tools/selftest_pii.py
+SCANNED files=35  hits=0
+DEMO 允许：mobile=0 idcard=0
+[PASS] 无真实手机号/身份证/邮箱，无客户名称
