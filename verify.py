@@ -16,6 +16,8 @@ import os
 import re
 import subprocess
 import sys
+import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "tools"))
@@ -71,6 +73,51 @@ def run(args, timeout=1800):
     return subprocess.run(args, cwd=HERE, capture_output=True, text=True,
                           encoding="utf-8", errors="replace", timeout=timeout,
                           creationflags=NO_WINDOW)
+
+
+def run_stream(args, timeout=1800, note=""):
+    """边跑边打印，跑完返回 (rc, 完整输出)。
+
+    ★ 为什么不用 run()：run() 走 capture_output，子进程结束前一个字节都不吐。
+      变异 16 轮 / 注入 13 轮各要 4~5 分钟，期间外部看到的是「一行没有」——
+      无法区分「正在跑」与「已经卡死」（#2354 实测：靠反复轮询日志白等 15 次，
+      最后只能另查子进程链与 pg_stat_activity 才确认存活）。
+    ★ 为什么不截断回显：原 `out.splitlines()[-20:]` / `[-16:]` 是按「当前条数
+      刚好塞得下」写的。实测变异段 20 行（余量 0）、注入段 17 行配 [-16:]
+      已经丢了 1 行；再加一条变异/注入，对应证据行就会静默消失，而交付正文
+      正在逐字引用这些行（审核器 A10 要求引用行必须存在于日志）。
+      所以这里全量打印、全量返回，不做任何切片。
+    """
+    if note:
+        print("（%s；下面是逐轮实时输出，跑完给汇总）" % note, flush=True)
+    p = subprocess.Popen(args, cwd=HERE, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                         errors="replace", bufsize=1, creationflags=NO_WINDOW)
+    killed = {"v": False}
+
+    def _kill():
+        killed["v"] = True
+        try:
+            p.kill()
+        except Exception:
+            pass
+
+    timer = threading.Timer(timeout, _kill)
+    timer.start()
+    t0 = time.time()
+    buf = []
+    try:
+        for line in p.stdout:
+            line = line.rstrip("\n")
+            buf.append(line)
+            print(line, flush=True)
+        p.wait()
+    finally:
+        timer.cancel()
+    rc = -9 if killed["v"] else p.returncode
+    print("[耗时] %.1f 秒%s" % (time.time() - t0, "（被超时杀掉）" if killed["v"] else ""),
+          flush=True)
+    return rc, "\n".join(buf)
 
 
 def n_passed(out):
@@ -298,21 +345,21 @@ def main():
         print("=" * 74)
         print("变异：改坏 pkg/replay.py 的每处口径，测试必须变红")
         print("=" * 74)
-        r = run([sys.executable, os.path.join(HERE, "tools", "mutate.py")])
-        out = r.stdout or ""
-        print("\n".join(out.splitlines()[-20:]))
+        rc, out = run_stream(
+            [sys.executable, "-u", os.path.join(HERE, "tools", "mutate.py")],
+            note="16 轮变异，约 4~6 分钟")
         mm2 = re.search(r"MUTATION (PASS|FAIL).*", out)
-        rec(r.returncode == 0 and "MISSED 0" in out and "INVALID 0" in out,
+        rec(rc == 0 and "MISSED 0" in out and "INVALID 0" in out,
             "变异测试  " + (mm2.group(0) if mm2 else "无汇总行"))
 
         print("=" * 74)
         print("注入：改坏交付物本身，校验链必须变红")
         print("=" * 74)
-        r = run([sys.executable, os.path.join(HERE, "tools", "inject.py")])
-        out = r.stdout or ""
-        print("\n".join(out.splitlines()[-16:]))
+        rc, out = run_stream(
+            [sys.executable, "-u", os.path.join(HERE, "tools", "inject.py")],
+            note="13 轮注入，约 8~10 分钟")
         mm3 = re.search(r"INJECT (PASS|FAIL).*", out)
-        rec(r.returncode == 0 and "未抓 0" in out and "失效 0" in out,
+        rec(rc == 0 and "未抓 0" in out and "失效 0" in out,
             "注入测试  " + (mm3.group(0) if mm3 else "无汇总行"))
 
         print("=" * 74)
